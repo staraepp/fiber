@@ -1,65 +1,33 @@
 import SwiftUI
 
-/// Listen and Discover share this screen: a title and the shelves the browsing
-/// service returns. Discover joins what is new with the radio stations.
+/// Home, New and Radio share this screen: a title and the shelves the
+/// browsing service returns for that tab.
 struct BrowseScreen: View {
-    enum Page {
-        case listen, discover
-
-        var title: String { self == .listen ? "Listen" : "Discover" }
+    enum Page: String {
+        case home = "Home", new = "New", radio = "Radio"
     }
 
     let page: Page
 
     @Environment(AppModel.self) private var app
     @State private var state = Loadable<[Shelf]>.loading
-    /// Set when part of a page couldn't load but the rest did.
-    @State private var partialNote: String?
-
-    /// "Wednesday evening": the only greeting, and it is true.
-    private static var greeting: String {
-        let now = Date.now
-        let part = switch Calendar.current.component(.hour, from: now) {
-        case 5..<12: "morning"
-        case 12..<17: "afternoon"
-        case 17..<22: "evening"
-        default: "night"
-        }
-        return now.formatted(.dateTime.weekday(.wide)) + " " + part
-    }
 
     var body: some View {
-        ScrollViewReader { proxy in
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 34) {
+            LazyVStack(alignment: .leading, spacing: 30) {
                 VStack(alignment: .leading, spacing: 0) {
-                    PageHeader(title: page.title, kicker: page == .listen ? Self.greeting : nil)
+                    PageHeader(title: page.rawValue)
                     if app.browsingProvider?.service == .demo { DemoNotice() }
                 }
                 content
-                if let partialNote {
-                    Text(partialNote)
-                        .font(.footnote)
-                        .foregroundStyle(Theme.linen)
-                        .padding(.horizontal, Theme.margin)
-                }
             }
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
-        .foregroundStyle(Theme.paper)
-        .background {
-            LinearGradient(colors: [Theme.felt, Theme.ink, Theme.ink], startPoint: .topLeading, endPoint: .bottomTrailing)
-                .ignoresSafeArea()
-        }
+        .background(.black)
         .toolbarVisibility(.hidden, for: .navigationBar)
-        .task(id: app.browsingLoadKey) {
-            await load()
-            // Scripted screenshots can ask to start part-way down the page.
-            if let target = LaunchOptions.scrollTarget { proxy.scrollTo(target, anchor: .top) }
-        }
+        .task(id: app.browsingLoadKey) { await load() }
         .refreshable { await load() }
-        }
     }
 
     @ViewBuilder
@@ -75,10 +43,10 @@ struct BrowseScreen: View {
         case .loaded(let shelves):
             if shelves.isEmpty { emptyState }
             ForEach(Array(shelves.enumerated()), id: \.element.id) { position, shelf in
-                ShelfView(shelf: shelf).id(shelf.id)
-                // Songs you played lately come from your own history, right after the lead.
-                if page == .listen, position == 0, !app.library.recents.isEmpty {
-                    ShelfView(shelf: Shelf(id: "recently-played", title: "Pick up again", layout: .squares,
+                ShelfView(shelf: shelf)
+                // Recently Played comes from the user's own history, right after the first shelf.
+                if page == .home, position == 0, !app.library.recents.isEmpty {
+                    ShelfView(shelf: Shelf(id: "recently-played", title: "Recently Played", layout: .squares,
                                            entries: app.library.recents.prefix(12).map { ShelfEntry($0) }, canExpand: true))
                 }
             }
@@ -88,13 +56,16 @@ struct BrowseScreen: View {
     @ViewBuilder
     private var emptyState: some View {
         let name = app.browsingProvider?.service.displayName ?? "this service"
-        ContentUnavailableView("Nothing here yet", systemImage: "music.note.list",
-                               description: Text("Listen to something on \(name) and it will show up here."))
-            .padding(.top, 40)
-    }
-
-    private func attempt(_ work: () async throws -> [Shelf]) async -> Result<[Shelf], Error> {
-        do { return .success(try await work()) } catch { return .failure(error) }
+        Group {
+            if page == .radio {
+                ContentUnavailableView("No Radio on \(name)", systemImage: "dot.radiowaves.left.and.right",
+                                       description: Text("\(name) doesn't offer radio stations to other apps. Choose a different default service in Settings to listen to radio."))
+            } else {
+                ContentUnavailableView("Nothing to Show Yet", systemImage: "music.note.list",
+                                       description: Text("Listen to something on \(name) and it will show up here."))
+            }
+        }
+        .padding(.top, 40)
     }
 
     private func load() async {
@@ -103,34 +74,20 @@ struct BrowseScreen: View {
             return
         }
         if case .failed = state { state = .loading }
-        partialNote = nil
-
-        let results: [Result<[Shelf], Error>]
-        switch page {
-        case .listen:
-            results = [await attempt { try await provider.homeShelves() }]
-        case .discover:
-            results = [await attempt { try await provider.newShelves() }, await attempt { try await provider.radioShelves() }]
-        }
-        guard !Task.isCancelled else { return }
-
-        var shelves: [Shelf] = []
-        var failures: [Error] = []
-        for result in results {
-            switch result {
-            case .success(let found):
-                shelves += found
-            case .failure(let error):
-                // A service without radio or charts simply has none; that is not an error.
-                if let known = error as? ProviderError, case .unsupported = known { continue }
-                failures.append(error)
+        do {
+            let shelves = switch page {
+            case .home: try await provider.homeShelves()
+            case .new: try await provider.newShelves()
+            case .radio: try await provider.radioShelves()
             }
-        }
-        if shelves.isEmpty, let first = failures.first {
-            state = .failed(first.localizedDescription)
-        } else {
+            guard !Task.isCancelled else { return }
             state = .loaded(shelves)
-            if !failures.isEmpty { partialNote = "Part of this page couldn't load. Pull down to try again." }
+        } catch ProviderError.unsupported {
+            guard !Task.isCancelled else { return }
+            state = .loaded([])
+        } catch {
+            guard !Task.isCancelled else { return }
+            state = .failed(error.localizedDescription)
         }
     }
 }
@@ -144,11 +101,12 @@ struct DemoNotice: View {
             app.isSettingsPresented = true
         } label: {
             HStack(spacing: 6) {
-                Text("Demo catalog, invented music")
-                Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold))
+                Image(systemName: "waveform.badge.magnifyingglass")
+                Text("Demo catalog · invented music")
+                Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
             }
-            .font(.caption.weight(.medium))
-            .foregroundStyle(Theme.linen)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(Theme.secondaryText)
             .padding(.horizontal, Theme.margin)
             .padding(.bottom, 4)
         }
@@ -185,11 +143,7 @@ struct ShelfListScreen: View {
                 .padding(.vertical, 12)
             }
         }
-        .foregroundStyle(Theme.paper)
-        .background {
-            LinearGradient(colors: [Theme.felt, Theme.ink, Theme.ink], startPoint: .topLeading, endPoint: .bottomTrailing)
-                .ignoresSafeArea()
-        }
+        .background(.black)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.large)
         .task { await reload() }
@@ -204,7 +158,7 @@ struct ShelfListScreen: View {
                     TrackRow(track: track, showsArtwork: true) {
                         app.play(tracks, at: tracks.firstIndex { $0.id == track.id } ?? 0)
                     }
-                    Divider().overlay(Theme.hairline).padding(.leading, 60)
+                    Divider().overlay(Theme.separator).padding(.leading, 60)
                 }
             }
             .padding(.horizontal, Theme.margin)

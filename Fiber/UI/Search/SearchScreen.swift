@@ -12,7 +12,7 @@ struct SearchScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                PageHeader(title: "Find")
+                PageHeader(title: "Search")
                 searchField
                     .padding(.horizontal, Theme.margin)
                     .padding(.bottom, 12)
@@ -27,8 +27,7 @@ struct SearchScreen: View {
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.immediately)
-        .foregroundStyle(Theme.paper)
-        .background(Theme.ink)
+        .background(.black)
         .toolbarVisibility(.hidden, for: .navigationBar)
         .task(id: app.browsingLoadKey) {
             // Categories are optional decoration; a service without them just shows none.
@@ -38,12 +37,12 @@ struct SearchScreen: View {
     }
 
     private var searchField: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(Theme.linen)
-            TextField("Find a song, artist or album", text: $query)
-                .font(.body)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(.white)
+            TextField("Artists, Songs, Albums, and More", text: $query)
+                .font(.system(size: 17))
                 .focused($isFocused)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
@@ -52,49 +51,41 @@ struct SearchScreen: View {
                 Button {
                     query = ""
                 } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.linen)
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.secondaryText)
                 }
                 .accessibilityLabel("Clear search")
             }
         }
         .padding(.horizontal, 14)
-        .frame(height: 46)
-        .background(Theme.felt, in: .rect(cornerRadius: Theme.panelRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Theme.panelRadius, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 1))
-        .contentShape(.rect)
+        .frame(height: 42)
+        .background(Color(white: 0.11), in: .capsule)
+        .contentShape(.capsule)
         .onTapGesture { isFocused = true }
     }
 
-    /// Genres as small tiles: a cover swatch and a name. Quiet, and quick to scan.
     private var categoryGrid: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if !categories.isEmpty {
-                Text("Browse by genre")
-                    .font(.serif(.title2, weight: .semibold))
-                    .accessibilityAddTraits(.isHeader)
-            }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 160, maximum: 260), spacing: 10)], spacing: 10) {
-                ForEach(categories) { category in
-                    NavigationLink(value: Route.category(category)) {
-                        HStack(spacing: 12) {
-                            ArtworkView(artwork: category.artwork, cornerRadius: Theme.coverRadius, points: 52)
-                                .frame(width: 52, height: 52)
-                            Text(category.name)
-                                .font(.subheadline.weight(.semibold))
-                                .lineLimit(2)
-                                .multilineTextAlignment(.leading)
-                            Spacer(minLength: 0)
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 170, maximum: 260), spacing: 12)], spacing: 12) {
+            ForEach(categories) { category in
+                NavigationLink(value: Route.category(category)) {
+                    Color.clear
+                        .frame(height: 106)
+                        .overlay {
+                            ArtworkView(artwork: category.artwork, cornerRadius: 0, points: 190)
+                                .frame(width: 190, height: 190)
                         }
-                        .padding(6)
-                        .background(Theme.felt, in: .rect(cornerRadius: Theme.panelRadius - 4, style: .continuous))
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(PressableStyle())
+                        .clipShape(.rect(cornerRadius: 12, style: .continuous))
+                        .overlay(alignment: .bottomLeading) {
+                            Text(category.name)
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundStyle(.white)
+                                .shadow(color: .black.opacity(0.45), radius: 5, y: 1)
+                                .padding(12)
+                        }
                 }
+                .buttonStyle(PressableStyle())
             }
         }
         .padding(.horizontal, Theme.margin)
-        .padding(.top, 8)
     }
 
     @ViewBuilder
@@ -126,7 +117,7 @@ struct SearchScreen: View {
                     VStack(spacing: 0) {
                         ForEach(found.tracks.prefix(8)) { track in
                             TrackRow(track: track, showsArtwork: true) { app.play([track]) }
-                            Divider().overlay(Theme.hairline).padding(.leading, 60)
+                            Divider().overlay(Theme.separator).padding(.leading, 60)
                         }
                     }
                     .padding(.horizontal, Theme.margin)

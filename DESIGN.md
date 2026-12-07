@@ -1,21 +1,11 @@
 # Fiber design
 
-Fiber's look is its own: calm, editorial, list-first. It deliberately does not copy any other player's layout.
+Restored the Apple Music-style interface from the pre-redesign version.
 
-## Tokens (`Theme` in `Fiber/UI/Components/Components.swift`)
-- ink `#14110F` (background), felt `#1F1B18` (rows, fields), paper `#F4EFE8` (text), linen `#A79E94` (secondary), hairline = paper at 12%.
-- thread `#F2A33A` is the only accent. It means "playing / live": the played part of the scrubber, the line under the active lyric, the ring on the mini-player, the current track.
-- Corners: 4pt covers, 12pt panels, squircle controls.
-- Type: SF serif (`Font.serif`) for titles and lyrics, SF for everything small. Tabular digits on times and counts.
+- Pink-red accent, white text, dark surfaces, and system sans-serif typography.
+- Home, New, Radio, Library, and Search tabs.
+- Artwork-led shelves and a wide Mac player with cover and controls on the left and lyrics on the right.
+- The earlier artwork-colour mesh background and lyric presentation.
+- Native volume control retained to avoid the custom slider feedback loop.
 
-## Signature: the thread
-Stitched scrubber (dashed unplayed, solid played, knot), thread underline on the lyric, thread ring on the mini-player.
-
-## Left out on purpose
-Gradients, blur on lyrics, hero-card carousels, radio tiles, glass outside system chrome.
-
-## Tabs
-Listen, Discover, Shelf (library), Find (search). Launch aliases for the old names still work.
-
-## Icon
-Amber strands on warm ink (`scripts/make_icon.py`).
+Playback fixes and local credential configuration are independent of this visual rollback.

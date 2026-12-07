@@ -70,15 +70,3 @@ static float valueNoise(float2 p) {
     float wobble = sin(position.y * 0.27 + time * 7.5) + 0.5 * sin(position.x * 0.19 - time * 5.0);
     return position + float2(wobble * 1.5 * rise, -rise * 0.6 * (0.5 + 0.5 * sin(time * 9.0 + position.x * 0.4))) * strength;
 }
-
-// Broad flowing refraction of the album, not replacement colour blobs.
-[[ stitchable ]] float2 albumFlow(float2 p, float time, float2 size) {
-    float2 uv = p / max(size, float2(1));
-    p.x += sin(uv.y * 7 + time * 0.8) * 45 + cos(uv.x * 4 - time * 0.5) * 18;
-    p.y += cos(uv.x * 6 + time * 0.65) * 45 + sin(uv.y * 5 + time * 0.4) * 18;
-    return p;
-}
-[[ stitchable ]] half4 albumGrain(float2 p, half4 color, float time) {
-    float grain = hash21(p + floor(time * 12) * 7.13);
-    return half4(half3(grain), 1);
-}

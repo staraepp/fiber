@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// The album page, also used for playlists: the cover sits on a field tinted
-/// with its own colour, the words are set left-aligned underneath, and the
-/// song that is playing carries the thread.
+/// The album page from the references, also used for playlists: the cover runs
+/// edge to edge under the status bar and melts into a colour taken from it.
 struct CollectionScreen: View {
     enum Source: Hashable {
         case album(Album)
@@ -57,26 +56,18 @@ struct CollectionScreen: View {
     var body: some View {
         PaletteReader(artwork: item.artwork) { palette in
             ScrollView {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: 40) {
-                        header.frame(width: 400)
-                        trackList.frame(minWidth: 420, maxWidth: 900)
-                    }
-                    .padding(32)
-                    VStack(spacing: 0) {
-                        header.frame(maxWidth: 620)
-                        trackList.frame(maxWidth: 620)
-                    }
+                VStack(spacing: 0) {
+                    header(palette).frame(maxWidth: 620)
+                    trackList
                 }
-                .frame(maxWidth: .infinity)
                 .padding(.bottom, 32)
             }
+            .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
-            .foregroundStyle(Theme.paper)
-            // The cover's own colour, held back with the ink so type stays easy to read.
-            .background { PlayerBackdrop(palette: palette, artwork: item.artwork, isAnimating: app.playback.status.isPlaying) }
+            .background(palette.floor.color.ignoresSafeArea())
         }
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .toolbar { toolbar }
         .task(id: source) { await load() }
         .sheet(isPresented: $isEditing) {
@@ -94,40 +85,48 @@ struct CollectionScreen: View {
 
     // MARK: Header
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ArtworkView(artwork: item.artwork, cornerRadius: Theme.coverRadius, points: 420)
-                .shadow(color: .black.opacity(0.35), radius: 20, y: 10)
-                .padding(.horizontal, Theme.margin)
-                .padding(.top, 8)
+    private func header(_ palette: ArtPalette) -> some View {
+        VStack(spacing: 0) {
+            ArtworkView(artwork: item.artwork, cornerRadius: 0, points: 430)
+                .mask {
+                    LinearGradient(stops: [.init(color: .black, location: 0.72), .init(color: .clear, location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                }
+                // Pulling down stretches the cover instead of showing a gap.
+                .visualEffect { content, proxy in
+                    let pull = max(proxy.frame(in: .scrollView).minY, 0)
+                    return content
+                        .scaleEffect(1 + pull / max(proxy.size.height, 1), anchor: .bottom)
+                }
 
-            VStack(alignment: .leading, spacing: 4) {
-                Kicker(text: metaLine)
+            VStack(spacing: 2) {
                 Text(item.title)
-                    .font(.serif(.largeTitle, weight: .bold))
-                    .fixedSize(horizontal: false, vertical: true)
+                    .font(.system(size: 22, weight: .bold))
+                    .multilineTextAlignment(.center)
                 if case .album(let album) = source {
                     Text(album.artistName)
-                        .font(.title3)
-                        .foregroundStyle(Theme.linen)
+                        .font(.system(size: 20))
                 }
+                Text(metaLine)
+                    .font(.system(size: 12, weight: .semibold))
+                    .opacity(0.75)
+                    .padding(.top, 2)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .foregroundStyle(.white)
             .padding(.horizontal, Theme.margin)
-            .padding(.top, 20)
+            .padding(.top, -34)
 
             actionRow
-                .padding(.horizontal, Theme.margin)
-                .padding(.top, 18)
+                .padding(.top, 14)
 
             if let notes {
                 Button {
                     withAnimation(.snappy) { notesExpanded.toggle() }
                 } label: {
                     Text(notes)
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.paper.opacity(0.85))
-                        .lineLimit(notesExpanded ? nil : 3)
+                        .font(.system(size: 15))
+                        .foregroundStyle(.white.opacity(0.85))
+                        .lineLimit(notesExpanded ? nil : 2)
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -140,25 +139,25 @@ struct CollectionScreen: View {
     }
 
     private var actionRow: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 14) {
+            circleButton("shuffle", label: "Shuffle") {
+                app.play(tracks, shuffled: true, context: item)
+            }
             Button {
                 app.play(tracks, context: item)
             } label: {
                 Label("Play", systemImage: "play.fill")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(Theme.ink)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(Theme.paper, in: .rect(cornerRadius: Theme.panelRadius, style: .continuous))
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.black)
+                    .frame(width: 160, height: 48)
+                    .background(.white, in: .capsule)
             }
             .buttonStyle(PressableStyle())
-            squareButton("shuffle", label: "Shuffle") {
-                app.play(tracks, shuffled: true, context: item)
-            }
             if userPlaylist != nil {
-                squareButton("pencil", label: "Edit Playlist") { isEditing = true }
+                circleButton("pencil", label: "Edit Playlist") { isEditing = true }
             } else {
                 let saved = app.library.isSaved(item.id)
-                squareButton(saved ? "checkmark" : "plus", label: saved ? "Remove from Shelf" : "Add to Shelf") {
+                circleButton(saved ? "checkmark" : "plus", label: saved ? "Remove from Library" : "Add to Library") {
                     app.toggleSaved(item)
                 }
                 .sensoryFeedback(.success, trigger: saved)
@@ -167,14 +166,14 @@ struct CollectionScreen: View {
         .disabled(tracks.isEmpty)
     }
 
-    private func squareButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
+    private func circleButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(Theme.paper)
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(.white)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 48, height: 48)
-                .background(Theme.paper.opacity(0.1), in: .rect(cornerRadius: Theme.panelRadius, style: .continuous))
+                .background(.white.opacity(0.14), in: .circle)
         }
         .buttonStyle(PressableStyle())
         .accessibilityLabel(label)
@@ -186,18 +185,18 @@ struct CollectionScreen: View {
     private var trackList: some View {
         switch state {
         case .loading where userPlaylist == nil:
-            ProgressView().tint(Theme.paper).padding(.top, 40)
+            ProgressView().tint(.white).padding(.top, 40)
         case .failed(let message) where userPlaylist == nil:
             FailureView(message: message) { Task { await load() } }
         default:
             let isAlbum = if case .album = source { true } else { false }
             let albumArtist = if case .album(let album) = source { album.artistName } else { "" }
             VStack(spacing: 0) {
-                Divider().overlay(Theme.hairline)
+                Divider().overlay(Theme.separator)
                 if tracks.isEmpty {
                     Text("No songs yet. Use “Add to a Playlist” from any song's menu.")
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.linen)
+                        .font(.system(size: 15))
+                        .foregroundStyle(.white.opacity(0.7))
                         .multilineTextAlignment(.center)
                         .padding(.vertical, 40)
                 }
@@ -206,19 +205,19 @@ struct CollectionScreen: View {
                              showsArtwork: !isAlbum, showsArtist: !isAlbum || track.artistName != albumArtist) {
                         app.play(tracks, at: position, context: item)
                     }
-                    Divider().overlay(Theme.hairline).padding(.leading, isAlbum ? 42 : 60)
+                    Divider().overlay(Theme.separator).padding(.leading, isAlbum ? 40 : 60)
                 }
                 if !tracks.isEmpty {
                     let minutes = Int((tracks.reduce(0) { $0 + $1.duration } / 60).rounded())
                     Text("\(tracks.count) \(tracks.count == 1 ? "song" : "songs"), \(minutes) \(minutes == 1 ? "minute" : "minutes")")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.linen)
+                        .font(.system(size: 13))
+                        .foregroundStyle(.white.opacity(0.6))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, 14)
                 }
             }
             .padding(.horizontal, Theme.margin)
-            .padding(.top, 22)
+            .padding(.top, 18)
         }
     }
 
@@ -242,7 +241,7 @@ struct CollectionScreen: View {
                     Button("Edit Playlist", systemImage: "pencil") { isEditing = true }
                     Button("Delete Playlist", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
                 } else {
-                    Button(app.library.isSaved(item.id) ? "Remove from Shelf" : "Add to Shelf",
+                    Button(app.library.isSaved(item.id) ? "Remove from Library" : "Add to Library",
                            systemImage: app.library.isSaved(item.id) ? "minus.circle" : "plus") {
                         app.toggleSaved(item)
                     }

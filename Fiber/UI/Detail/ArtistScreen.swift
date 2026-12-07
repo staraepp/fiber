@@ -32,8 +32,7 @@ struct ArtistScreen: View {
             }
             .padding(.bottom, 32)
         }
-        .foregroundStyle(Theme.paper)
-        .background(Theme.ink)
+        .background(.black)
         .navigationBarTitleDisplayMode(.inline)
         .task(id: artist.id) { await load() }
     }
@@ -63,8 +62,7 @@ struct LibraryArtistScreen: View {
                        albums: app.libraryAlbums.filter { $0.artistName == name }, context: nil)
                 .padding(.vertical, 12)
         }
-        .foregroundStyle(Theme.paper)
-        .background(Theme.ink)
+        .background(.black)
         .navigationTitle(name)
         .navigationBarTitleDisplayMode(.large)
     }
@@ -104,7 +102,7 @@ private struct ArtistBody: View {
                             TrackRow(track: track, showsArtwork: true, showsArtist: false) {
                                 app.play(songs, at: songs.firstIndex { $0.id == track.id } ?? 0, context: context)
                             }
-                            Divider().overlay(Theme.hairline).padding(.leading, 60)
+                            Divider().overlay(Theme.separator).padding(.leading, 60)
                         }
                         if songs.count > 5 {
                             Button(showsAllSongs ? "Show Less" : "Show All \(songs.count) Songs") {

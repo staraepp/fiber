@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Draws Fiber's app icon: a twisting bundle of amber strands that reads as
-both a thread and a sound wave. Writes the three iOS 26 appearances (light,
+"""Draws Fiber's app icon: a twisting bundle of glowing strands that reads as
+both a fibre and a sound wave. Writes the three iOS 26 appearances (light,
 dark, tinted) into the app icon set, and a preview sheet if given a path.
 
     python3 scripts/make_icon.py [preview.png]
@@ -92,22 +92,20 @@ def glow(alpha, radius, color, strength, offset=(0, 0)):
 
 
 def light(alpha):
-    # Thread-coloured amber, with cream strands.
-    canvas = vertical_gradient((250, 186, 88), (212, 116, 24)).convert("RGBA")
-    canvas.alpha_composite(radial_glow((0.28, 0.16), 0.85, (255, 244, 220), 0.30))
-    canvas.alpha_composite(radial_glow((0.95, 1.05), 0.7, (110, 50, 0), 0.35))
-    canvas.alpha_composite(glow(alpha, 11, (128, 62, 0), 0.55, offset=(0, 9)))
-    canvas.alpha_composite(glow(alpha, 18, (255, 240, 210), 0.80))
-    canvas.alpha_composite(tinted(alpha, (255, 250, 238), (255, 238, 208)))
+    canvas = vertical_gradient((255, 96, 128), (222, 18, 70)).convert("RGBA")
+    canvas.alpha_composite(radial_glow((0.28, 0.16), 0.85, (255, 255, 255), 0.30))
+    canvas.alpha_composite(radial_glow((0.95, 1.05), 0.7, (120, 0, 40), 0.35))
+    canvas.alpha_composite(glow(alpha, 11, (150, 0, 45), 0.55, offset=(0, 9)))
+    canvas.alpha_composite(glow(alpha, 18, (255, 255, 255), 0.80))
+    canvas.alpha_composite(tinted(alpha, (255, 255, 255), (255, 236, 241)))
     return canvas.convert("RGB")
 
 
 def dark(alpha):
-    # Warm ink with amber thread.
-    canvas = vertical_gradient((32, 25, 19), (11, 8, 6)).convert("RGBA")
-    canvas.alpha_composite(radial_glow((0.5, 0.5), 0.75, (242, 163, 58), 0.30))
-    canvas.alpha_composite(glow(alpha, 20, (242, 163, 58), 0.9))
-    canvas.alpha_composite(tinted(alpha, (242, 163, 58), (255, 218, 160)))
+    canvas = vertical_gradient((30, 8, 16), (8, 2, 5)).convert("RGBA")
+    canvas.alpha_composite(radial_glow((0.5, 0.5), 0.75, (255, 55, 95), 0.34))
+    canvas.alpha_composite(glow(alpha, 20, (255, 55, 95), 0.95))
+    canvas.alpha_composite(tinted(alpha, (255, 70, 108), (255, 168, 186)))
     return canvas.convert("RGB")
 
 

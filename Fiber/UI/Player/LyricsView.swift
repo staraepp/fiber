@@ -112,14 +112,14 @@ nonisolated struct KaraokeRenderer: TextRenderer {
                         layer.fill(
                             Path(bounds.insetBy(dx: -softness * 2, dy: -12)),
                             with: .linearGradient(
-                                Gradient(colors: [.white, Theme.paper.opacity(0)]),
+                                Gradient(colors: [.white, .white.opacity(0)]),
                                 startPoint: CGPoint(x: edge - softness, y: bounds.midY),
                                 endPoint: CGPoint(x: edge + softness, y: bounds.midY)))
                     }
                 }
                 if fill == .glow, let timing {
                     let halo = Self.envelope(time, timing.start, timing.end, release: 0.7)
-                    if halo > 0.01 { lit.addFilter(.shadow(color: Theme.paper.opacity(0.75 * halo), radius: 9)) }
+                    if halo > 0.01 { lit.addFilter(.shadow(color: .white.opacity(0.75 * halo), radius: 9)) }
                 }
 
                 if let effect {
@@ -218,7 +218,7 @@ nonisolated struct KaraokeRenderer: TextRenderer {
                 let point = CGPoint(x: startX + sin(age * 2 + a * 6) * 6, y: bounds.minY + bounds.height * b + age * 14)
                 let size = 1.5 + a * 2.2
                 layer.fill(Path(ellipseIn: CGRect(x: point.x - size / 2, y: point.y - size / 2, width: size, height: size)),
-                           with: .color(Theme.paper.opacity(fade * 0.8)))
+                           with: .color(.white.opacity(fade * 0.8)))
             case .star:
                 let center = CGPoint(x: bounds.minX - 12 + (bounds.width + 24) * c, y: bounds.minY - 10 + (bounds.height + 20) * b)
                 let reach = (3 + a * 6) * fade
@@ -279,12 +279,12 @@ struct LyricsView: View {
 
     /// Lines change a touch early, so the move finishes as the line begins.
     private let anticipation: TimeInterval = 0.16
-    private var anchor: UnitPoint { UnitPoint(x: 0.5, y: fontScale > 1 ? 0.36 : 0.14) }
+    private let anchor = UnitPoint(x: 0.5, y: 0.14)
     private var isSynced: Bool { lyrics.timing != .unsynced }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: fontScale > 1 ? 48 : 24) {
+            VStack(alignment: .leading, spacing: 24) {
                 if isSynced, let first = lyrics.lines.first, first.start > 3 {
                     IntroDots(end: first.start, clock: clock, isPlaying: isPlaying)
                         .opacity(activeIndex == nil ? 1 : 0)
@@ -319,7 +319,7 @@ struct LyricsView: View {
                     if lyrics.estimatedWordTiming == true { Text("Word timing estimated") }
                 }
                     .font(.system(size: 13))
-                    .foregroundStyle(Theme.paper.opacity(0.45))
+                    .foregroundStyle(.white.opacity(0.45))
                     .padding(.top, 16)
             }
             .scrollTargetLayout()
@@ -327,7 +327,7 @@ struct LyricsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 30)
             // Enough room above the first line for it to reach the reading position.
-            .padding(.top, fontScale > 1 ? 320 : 104)
+            .padding(.top, 104)
             .padding(.bottom, 420)
         }
         .scrollPosition($position, anchor: anchor)
@@ -430,7 +430,7 @@ struct LyricLineView: View {
         /// Unsynced lyrics: every line reads the same.
         case plain
         case active
-        /// `focused` is false while the user scrolls, which brightens every line.
+        /// `focused` is false while the user scrolls, which clears the blur.
         case away(distance: Int, focused: Bool)
     }
 
@@ -467,21 +467,13 @@ struct LyricLineView: View {
         return (text, line.words?.isEmpty == false || hasEffect)
     }
 
-    private var isActive: Bool { state == .active }
-
-    /// Lines that are not being sung sit a little smaller, anchored to the left edge.
-    private var scale: CGFloat {
-        guard case .away(let distance, let focused) = state, focused else { return 1 }
-        return max(0.86, 0.95 - CGFloat(distance) * 0.012)
-    }
-
     var body: some View {
         Group {
             switch state {
             case .active:
                 let tagged = taggedText
                 if tagged.isAnimated {
-                    TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isPlaying)) { _ in
+                    TimelineView(.animation(paused: !isPlaying)) { _ in
                         tagged.text.textRenderer(KaraokeRenderer(time: clock(), level: effects, fill: fill))
                     }
                 } else {
@@ -491,17 +483,15 @@ struct LyricLineView: View {
                 Text(line.text)
             case .away(let distance, let focused):
                 Text(line.text)
-                    .blur(radius: fontScale > 1 && focused ? min(Double(distance) * 0.65, 1.8) : 0)
-                    .opacity(focused ? max(0.55 - Double(distance) * 0.07, 0.22) : 0.6)
+                    .opacity(focused ? max(0.42 - Double(distance) * 0.05, 0.16) : 0.55)
+                    .blur(radius: focused ? min(CGFloat(distance) * 1.3 + 0.6, 5) : 0)
             }
         }
-        .font(.system(size: textSize.points * fontScale, weight: .semibold, design: .default))
-        .lineSpacing(5)
-        .foregroundStyle(Theme.paper)
+        .font(.system(size: textSize.points * fontScale, weight: .bold))
+        .lineSpacing(1)
+        .foregroundStyle(.white)
         .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .scaleEffect(scale, anchor: .leading)
         .animation(.spring(duration: 0.6, bounce: 0.1), value: state)
     }
 }
@@ -513,7 +503,7 @@ private struct IntroDots: View {
     let isPlaying: Bool
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isPlaying)) { _ in
+        TimelineView(.animation(paused: !isPlaying)) { _ in
             let time = clock()
             let progress = min(max(time / max(end, 0.1), 0), 1)
             let breath = 1 + 0.08 * sin(time * 2.2)
@@ -521,7 +511,7 @@ private struct IntroDots: View {
                 ForEach(0..<3, id: \.self) { index in
                     let fill = min(max(progress * 3 - Double(index), 0), 1)
                     Circle()
-                        .fill(Theme.paper.opacity(0.3 + 0.7 * fill))
+                        .fill(.white.opacity(0.3 + 0.7 * fill))
                         .frame(width: 11, height: 11)
                 }
             }

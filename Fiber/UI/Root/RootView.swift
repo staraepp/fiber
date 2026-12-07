@@ -1,33 +1,36 @@
 import SwiftUI
 
 enum AppTab: Hashable {
-    case listen, discover, shelf, find
+    case home, new, radio, library, search
 }
 
-/// The four tabs, with the mini-player floating above the system tab bar.
+/// The five tabs, with the mini-player floating above the system tab bar.
 struct RootView: View {
     @Environment(AppModel.self) private var app
-    @State private var tab = LaunchOptions.tab ?? AppTab.listen
+    @State private var tab = LaunchOptions.tab ?? AppTab.home
     @Namespace private var playerNamespace
 
     var body: some View {
         @Bindable var app = app
         TabView(selection: $tab) {
-            Tab("Listen", systemImage: "headphones", value: AppTab.listen) {
-                TabStack(initialRoute: LaunchOptions.openAlbum ? app.demoAlbumRoute : nil) { BrowseScreen(page: .listen) }
+            Tab("Home", systemImage: "house.fill", value: AppTab.home) {
+                TabStack(initialRoute: LaunchOptions.openAlbum ? app.demoAlbumRoute : nil) { BrowseScreen(page: .home) }
             }
-            Tab("Discover", systemImage: "binoculars.fill", value: AppTab.discover) {
-                TabStack { BrowseScreen(page: .discover) }
+            Tab("New", systemImage: "square.grid.2x2.fill", value: AppTab.new) {
+                TabStack { BrowseScreen(page: .new) }
             }
-            Tab("Shelf", systemImage: "books.vertical.fill", value: AppTab.shelf) {
+            Tab("Radio", systemImage: "dot.radiowaves.left.and.right", value: AppTab.radio) {
+                TabStack { BrowseScreen(page: .radio) }
+            }
+            Tab("Library", systemImage: "music.note.square.stack.fill", value: AppTab.library) {
                 TabStack { LibraryScreen() }
             }
-            Tab("Find", systemImage: "magnifyingglass", value: AppTab.find) {
+            Tab("Search", systemImage: "magnifyingglass", value: AppTab.search) {
                 TabStack { SearchScreen() }
             }
         }
         .tabViewStyle(.sidebarAdaptable)
-        .tint(Theme.thread)
+        .tint(Theme.accent)
         .tabViewBottomAccessory {
             MiniPlayer()
                 .matchedTransitionSource(id: "player", in: playerNamespace)
@@ -112,8 +115,8 @@ private struct TabStack<Root: View>: View {
                 }
             }
         }
-        // Toolbar buttons are paper-coloured; the thread colour is kept for what is playing.
-        .tint(Theme.thread)
+        // Toolbar buttons are white, as in the references; the accent is kept for the tab bar.
+        .tint(.white)
         .onAppear {
             if let initialRoute, path.isEmpty { path = [initialRoute] }
         }
@@ -132,16 +135,14 @@ enum LaunchOptions {
 
     static var tab: AppTab? {
         switch value("tab") {
-        case "home", "listen": .listen
-        case "new", "radio", "discover": .discover
-        case "library", "shelf": .shelf
-        case "search", "find": .find
+        case "home": .home
+        case "new": .new
+        case "radio": .radio
+        case "library": .library
+        case "search": .search
         default: nil
         }
     }
-
-    /// `-scroll <shelf id>` starts a browse page at that shelf.
-    static var scrollTarget: String? { value("scroll") }
 
     static var openAlbum: Bool { value("open") == "album" }
 

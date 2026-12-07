@@ -48,16 +48,8 @@ nonisolated enum GeneratedArt {
 
     // MARK: Styles
 
-    /// The hues covers start from: dyed-thread colours rather than neon.
-    private static let hues: [CGFloat] = [0.02, 0.07, 0.12, 0.28, 0.45, 0.55, 0.62, 0.73, 0.88, 0.95]
-
-    private static func baseHue(_ random: inout SeededRandom) -> CGFloat {
-        hues[Int(random.next() % UInt64(hues.count))]
-    }
-
     private static func color(_ hue: CGFloat, _ saturation: CGFloat, _ brightness: CGFloat) -> UIColor {
-        let wrapped = hue - floor(hue)
-        return UIColor(hue: wrapped, saturation: saturation * 0.8, brightness: brightness * 0.97, alpha: 1)
+        UIColor(hue: hue.truncatingRemainder(dividingBy: 1), saturation: saturation, brightness: brightness, alpha: 1)
     }
 
     private static func fillGradient(_ cg: CGContext, _ rect: CGRect, _ colors: [UIColor], angle: CGFloat = .pi / 2) {
@@ -77,10 +69,10 @@ nonisolated enum GeneratedArt {
     }
 
     private static func drawBloom(_ cg: CGContext, _ rect: CGRect, _ random: inout SeededRandom) {
-        let hue = baseHue(&random)
+        let hue = random.unit()
         fillGradient(cg, rect, [color(hue, 0.75, 0.32), color(hue + 0.08, 0.8, 0.14)], angle: random.range(0.6, 2.2))
         for index in 0..<6 {
-            let spread = CGFloat(index) * random.range(0.012, 0.035)
+            let spread = CGFloat(index) * random.range(0.04, 0.11)
             let point = CGPoint(x: rect.width * random.unit(), y: rect.height * random.unit())
             glow(cg, at: point, radius: rect.width * random.range(0.35, 0.7),
                  color: color(hue + spread, random.range(0.55, 0.95), random.range(0.75, 1)).withAlphaComponent(0.85))
@@ -88,8 +80,8 @@ nonisolated enum GeneratedArt {
     }
 
     private static func drawRings(_ cg: CGContext, _ rect: CGRect, _ random: inout SeededRandom) {
-        let hue = baseHue(&random)
-        let contrast = hue + random.range(0.1, 0.2)
+        let hue = random.unit()
+        let contrast = hue + random.range(0.38, 0.55)
         cg.setFillColor(color(hue, 0.25, 0.96).cgColor)
         cg.fill(rect)
         let center = CGPoint(x: rect.width * random.range(0.3, 0.7), y: rect.height * random.range(0.35, 0.75))
@@ -106,7 +98,7 @@ nonisolated enum GeneratedArt {
     }
 
     private static func drawChevrons(_ cg: CGContext, _ rect: CGRect, _ random: inout SeededRandom) {
-        let hue = baseHue(&random)
+        let hue = random.unit()
         fillGradient(cg, rect, [color(hue, 0.62, 0.98), color(hue + 0.06, 0.7, 0.95)], angle: 0)
         let count = 6
         for index in 0..<count {
@@ -125,10 +117,10 @@ nonisolated enum GeneratedArt {
     }
 
     private static func drawStripes(_ cg: CGContext, _ rect: CGRect, _ random: inout SeededRandom) {
-        let hue = baseHue(&random)
+        let hue = random.unit()
         let palette = [
-            color(hue, 0.75, 0.9), color(hue + 0.04, 0.6, 0.97), color(hue + 0.5, 0.45, 0.22),
-            color(hue + 0.08, 0.3, 1), color(hue - 0.06, 0.8, 0.62),
+            color(hue, 0.8, 0.95), color(hue + 0.09, 0.75, 0.98), color(hue + 0.5, 0.6, 0.25),
+            color(hue + 0.16, 0.5, 1), color(hue + 0.58, 0.7, 0.9),
         ]
         cg.setFillColor(palette[2].cgColor)
         cg.fill(rect)
@@ -148,7 +140,7 @@ nonisolated enum GeneratedArt {
     }
 
     private static func drawHalftone(_ cg: CGContext, _ rect: CGRect, _ random: inout SeededRandom) {
-        let hue = baseHue(&random)
+        let hue = random.unit()
         cg.setFillColor(color(hue, 0.12, 0.97).cgColor)
         cg.fill(rect)
         cg.setFillColor(color(hue, 0.78, 0.62).cgColor)
@@ -167,7 +159,7 @@ nonisolated enum GeneratedArt {
     }
 
     private static func drawHorizon(_ cg: CGContext, _ rect: CGRect, _ random: inout SeededRandom) {
-        let hue = baseHue(&random)
+        let hue = random.unit()
         fillGradient(cg, rect, [color(hue, 0.35, 1), color(hue + 0.1, 0.55, 0.95), color(hue + 0.18, 0.5, 0.75)])
         let sun = CGPoint(x: rect.width * random.range(0.3, 0.7), y: rect.height * random.range(0.3, 0.45))
         glow(cg, at: sun, radius: rect.width * 0.5, color: UIColor.white.withAlphaComponent(0.55))
@@ -196,51 +188,32 @@ nonisolated enum GeneratedArt {
         }
     }
 
-    /// Radio stations: a deep colour field, the name in lower-case serif, and a
-    /// dial along the bottom with one tick in the thread colour for the tuned station.
+    /// Light tile with a big coloured word, used for radio stations.
     private static func drawTile(_ cg: CGContext, _ rect: CGRect, _ random: inout SeededRandom, label: String) {
-        let hue = baseHue(&random)
-        cg.setFillColor(color(hue, 0.7, 0.34).cgColor)
-        cg.fill(rect)
-
-        let paper = UIColor(red: 0.957, green: 0.937, blue: 0.910, alpha: 1)
-        let word = label.lowercased()
-        var size = rect.width * 0.34
-        while serifFont(size, .bold).sizeOfString(word) > rect.width * 0.82, size > 12 { size -= 2 }
-        let text = NSAttributedString(string: word, attributes: [
-            .font: serifFont(size, .bold), .foregroundColor: paper, .kern: -size * 0.02,
+        fillGradient(cg, rect, [UIColor(white: 0.99, alpha: 1), UIColor(white: 0.92, alpha: 1)])
+        let hue = random.unit()
+        let ink = color(hue, 0.85, 0.9)
+        let words = label.uppercased().split(separator: " ").map(String.init)
+        let longest = words.map(\.count).max() ?? 1
+        let fontSize = min(rect.width * 0.86 / (CGFloat(longest) * 0.62), rect.height * 0.62 / CGFloat(max(words.count, 1)))
+        let descriptor = UIFont.systemFont(ofSize: fontSize, weight: .black).fontDescriptor
+            .withSymbolicTraits([.traitBold, .traitItalic, .traitCondensed])
+        let font = descriptor.map { UIFont(descriptor: $0, size: fontSize) } ?? .systemFont(ofSize: fontSize, weight: .black)
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        paragraph.lineHeightMultiple = 0.82
+        let text = NSAttributedString(string: words.joined(separator: "\n"), attributes: [
+            .font: font, .foregroundColor: ink, .paragraphStyle: paragraph, .kern: -fontSize * 0.03,
         ])
         let bounds = text.boundingRect(with: CGSize(width: rect.width, height: rect.height), options: [.usesLineFragmentOrigin], context: nil)
-        text.draw(at: CGPoint(x: rect.width * 0.09, y: rect.height * 0.30 - bounds.height / 2))
+        let origin = CGPoint(x: 0, y: (rect.height * 0.86 - bounds.height) / 2)
+        text.draw(with: CGRect(origin: origin, size: CGSize(width: rect.width, height: bounds.height)), options: [.usesLineFragmentOrigin], context: nil)
 
-        let frequency = 88.1 + (random.unit() * 190).rounded(.down) / 10
-        let caption = NSAttributedString(string: String(format: "FM %.1f", frequency), attributes: [
-            .font: UIFont.systemFont(ofSize: rect.width * 0.075, weight: .semibold),
-            .foregroundColor: paper.withAlphaComponent(0.7), .kern: rect.width * 0.006,
+        let footer = NSAttributedString(string: "fiber radio", attributes: [
+            .font: UIFont.systemFont(ofSize: rect.width * 0.085, weight: .bold),
+            .foregroundColor: UIColor(white: 0.25, alpha: 1), .paragraphStyle: paragraph,
         ])
-        caption.draw(at: CGPoint(x: rect.width * 0.09, y: rect.height * 0.60))
-
-        // The dial: forty ticks, every fifth one longer, one tuned tick in amber.
-        let ticks = 40
-        let tuned = Int(random.next() % UInt64(ticks - 8)) + 4
-        let left = rect.width * 0.09
-        let span = rect.width * 0.82
-        for index in 0..<ticks {
-            let x = left + span * CGFloat(index) / CGFloat(ticks - 1)
-            let isTuned = index == tuned
-            let height = rect.height * (isTuned ? 0.16 : (index % 5 == 0 ? 0.09 : 0.05))
-            cg.setStrokeColor((isTuned ? UIColor(red: 0.949, green: 0.639, blue: 0.227, alpha: 1) : paper.withAlphaComponent(0.55)).cgColor)
-            cg.setLineWidth(isTuned ? rect.width * 0.012 : rect.width * 0.006)
-            cg.move(to: CGPoint(x: x, y: rect.height * 0.92))
-            cg.addLine(to: CGPoint(x: x, y: rect.height * 0.92 - height))
-            cg.strokePath()
-        }
-    }
-
-    private static func serifFont(_ size: CGFloat, _ weight: UIFont.Weight) -> UIFont {
-        let base = UIFont.systemFont(ofSize: size, weight: weight)
-        guard let descriptor = base.fontDescriptor.withDesign(.serif) else { return base }
-        return UIFont(descriptor: descriptor, size: size)
+        footer.draw(with: CGRect(x: 0, y: rect.height * 0.8, width: rect.width, height: rect.height * 0.15), options: [.usesLineFragmentOrigin], context: nil)
     }
 
     private static func drawLabel(_ label: String, in rect: CGRect, color: UIColor) {
@@ -251,16 +224,10 @@ nonisolated enum GeneratedArt {
         shadow.shadowColor = UIColor.black.withAlphaComponent(0.25)
         shadow.shadowBlurRadius = rect.width * 0.02
         let text = NSAttributedString(string: label, attributes: [
-            .font: serifFont(fontSize, .bold), .foregroundColor: color,
+            .font: UIFont.systemFont(ofSize: fontSize, weight: .heavy), .foregroundColor: color,
             .paragraphStyle: paragraph, .kern: -fontSize * 0.02, .shadow: shadow,
         ])
         let inset = rect.width * 0.07
         text.draw(with: rect.insetBy(dx: inset, dy: inset), options: [.usesLineFragmentOrigin], context: nil)
-    }
-}
-
-private nonisolated extension UIFont {
-    nonisolated func sizeOfString(_ string: String) -> CGFloat {
-        (string as NSString).size(withAttributes: [.font: self]).width
     }
 }

@@ -19,8 +19,8 @@
 
 <table>
   <tr>
-    <td width="25%" align="center"><img src="docs/screenshots/home.jpg" alt="Listen"><br><sub>listen</sub></td>
-    <td width="25%" align="center"><img src="docs/screenshots/new.jpg" alt="Discover"><br><sub>discover</sub></td>
+    <td width="25%" align="center"><img src="docs/screenshots/home.jpg" alt="Home"><br><sub>home</sub></td>
+    <td width="25%" align="center"><img src="docs/screenshots/new.jpg" alt="New"><br><sub>new</sub></td>
     <td width="25%" align="center"><img src="docs/screenshots/player.jpg" alt="Now playing"><br><sub>now playing</sub></td>
     <td width="25%" align="center"><img src="docs/screenshots/lyrics.jpg" alt="Lyrics"><br><sub>lyrics</sub></td>
   </tr>
@@ -30,7 +30,7 @@
 
 ## what's in it
 
-Listen, Discover, Shelf, and Find, with a little player floating over the tabs. Open a song and the whole screen becomes the player: shuffle, repeat one song, or repeat the queue.
+Home, New, Radio, Library, and Search, with a little player floating over the tabs. Open a song and the whole screen becomes the player: shuffle, repeat one song, or repeat the queue.
 
 Lyrics can follow the words when a song knows them. Bring your own MP3, AAC, ALAC, FLAC, WAV, or AIFF from Library, and a `.lrc` file with the same name sings along. The equalizer is there for those files, and for the demo.
 

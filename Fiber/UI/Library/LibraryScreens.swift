@@ -10,61 +10,54 @@ struct LibraryScreen: View {
         LibrarySection.allCases.filter { !app.settings.hiddenLibrarySections.contains($0) }
     }
 
-    private func count(_ section: LibrarySection) -> Int {
-        switch section {
-        case .songs: app.librarySongs.count
-        case .albums: app.libraryAlbums.count
-        case .artists: app.libraryArtistNames.count
-        case .playlists: app.libraryPlaylists.count
-        case .downloaded: app.library.localTracks.count
-        }
-    }
-
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                PageHeader(title: "Shelf") {
-                    headerButton("plus", label: "New Playlist") {
-                        newPlaylistName = ""
-                        isNamingPlaylist = true
+                PageHeader(title: "Library") {
+                    HStack(spacing: 4) {
+                        headerButton("text.badge.plus", label: "New Playlist") {
+                            newPlaylistName = ""
+                            isNamingPlaylist = true
+                        }
+                        headerButton("checklist", label: "Edit Library Sections") { isEditingSections = true }
                     }
-                    headerButton("slider.horizontal.3", label: "Choose Shelf Sections") { isEditingSections = true }
+                    .padding(.horizontal, 6)
+                    .glassEffect(.regular.interactive(), in: .capsule)
                 }
 
-                // A table of contents: big serif names, counts on the right.
                 ForEach(sections) { section in
                     NavigationLink(value: Route.library(section)) {
-                        HStack(alignment: .firstTextBaseline) {
+                        HStack(spacing: 14) {
+                            Image(systemName: section.symbol)
+                                .font(.system(size: 21))
+                                .foregroundStyle(Theme.accent)
+                                .frame(width: 30)
                             Text(section.title)
-                                .font(.serif(.title2, weight: .medium))
+                                .font(.system(size: 17))
                             Spacer()
-                            Text("\(count(section))")
-                                .font(.subheadline)
-                                .monospacedDigit()
-                                .foregroundStyle(Theme.linen)
                             Image(systemName: "chevron.right")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(Theme.linen.opacity(0.6))
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(Color(white: 0.35))
                         }
-                        .padding(.vertical, 14)
+                        .frame(height: 51)
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                     .padding(.horizontal, Theme.margin)
-                    Divider().overlay(Theme.hairline).padding(.horizontal, Theme.margin)
+                    Divider().overlay(Theme.separator).padding(.leading, 60).padding(.trailing, Theme.margin)
                 }
 
-                Text("Latest on your shelf")
-                    .font(.serif(.title2, weight: .semibold))
+                Text("Recently Added")
+                    .font(.system(size: 22, weight: .bold))
                     .padding(.horizontal, Theme.margin)
-                    .padding(.top, 30)
+                    .padding(.top, 28)
                     .padding(.bottom, 12)
                     .accessibilityAddTraits(.isHeader)
 
                 if let problem = app.remoteLibraryProblem {
                     VStack(alignment: .leading, spacing: 8) {
                         Label(problem, systemImage: "exclamationmark.triangle")
-                            .font(.subheadline)
+                            .font(.system(size: 14))
                             .foregroundStyle(.orange)
                         Button("Try Again") { Task { await app.refreshRemoteLibrary() } }
                             .buttonStyle(.glass)
@@ -76,9 +69,9 @@ struct LibraryScreen: View {
                 if app.libraryRecentlyAdded.isEmpty, app.isLoadingRemoteLibrary {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 24)
                 } else if app.libraryRecentlyAdded.isEmpty {
-                    Text("Albums and playlists you save land here. Tap + on an album, or add your own files under Your files.")
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.linen)
+                    Text("Albums and playlists you add will show up here. Tap + on an album, or import your own files under Downloaded.")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Theme.secondaryText)
                         .padding(.horizontal, Theme.margin)
                 } else {
                     MediaGrid(items: app.libraryRecentlyAdded)
@@ -87,8 +80,7 @@ struct LibraryScreen: View {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
-        .foregroundStyle(Theme.paper)
-        .background(Theme.ink)
+        .background(.black)
         .toolbarVisibility(.hidden, for: .navigationBar)
         .refreshable { await app.refreshRemoteLibrary() }
         .task { if app.remoteLibrary.isEmpty { await app.refreshRemoteLibrary() } }
@@ -106,9 +98,9 @@ struct LibraryScreen: View {
     private func headerButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 19, weight: .regular))
-                .foregroundStyle(Theme.paper)
-                .frame(width: 44, height: 44)
+                .font(.system(size: 19, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 46, height: 44)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -134,7 +126,7 @@ struct LibrarySectionEditor: View {
                 }
                 .tint(Theme.accent)
             }
-            .navigationTitle("Shelf Sections")
+            .navigationTitle("Library Sections")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
@@ -162,8 +154,7 @@ struct LibraryListScreen: View {
             }
             .padding(.vertical, 12)
         }
-        .foregroundStyle(Theme.paper)
-        .background(Theme.ink)
+        .background(.black)
         .navigationTitle(section.title)
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
@@ -214,8 +205,6 @@ struct LibraryListScreen: View {
             let report = await work()
             isWorking = false
             importMessage = report.summary
-            // New files get their lyrics saved right away, so they work offline.
-            if app.settings.usesOnlineLyrics { Task { await app.saveLyricsForOffline() } }
         }
     }
 
@@ -241,14 +230,14 @@ struct LibraryListScreen: View {
                         Spacer()
                         Image(systemName: "chevron.right")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Theme.linen.opacity(0.6))
+                            .foregroundStyle(Color(white: 0.35))
                     }
                     .padding(.vertical, 6)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, Theme.margin)
-                Divider().overlay(Theme.hairline).padding(.leading, 98)
+                Divider().overlay(Theme.separator).padding(.leading, 98)
             }
         case .artists:
             if app.libraryArtistNames.isEmpty {
@@ -261,14 +250,14 @@ struct LibraryListScreen: View {
                         Spacer()
                         Image(systemName: "chevron.right")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Theme.linen.opacity(0.6))
+                            .foregroundStyle(Color(white: 0.35))
                     }
                     .frame(height: 50)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, Theme.margin)
-                Divider().overlay(Theme.hairline).padding(.leading, Theme.margin)
+                Divider().overlay(Theme.separator).padding(.leading, Theme.margin)
             }
         case .albums:
             if app.libraryAlbums.isEmpty {
@@ -307,7 +296,7 @@ struct LibraryListScreen: View {
                         Button("Delete from Library", systemImage: "trash", role: .destructive) { app.local.delete(track) }
                     }
                 }
-                Divider().overlay(Theme.hairline).padding(.leading, 80)
+                Divider().overlay(Theme.separator).padding(.leading, 80)
             }
         }
     }

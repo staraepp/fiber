@@ -27,7 +27,7 @@ struct SettingsScreen: View {
                     .disabled(app.defaultServiceChoices.count < 2)
                     Toggle("Demo Catalog", isOn: $settings.isDemoCatalogEnabled)
                 } footer: {
-                    Text("Listen, Discover and Find show the default service. The demo catalog is invented music synthesized on this iPhone, for trying Fiber without an account. It is always labelled as a demo.")
+                    Text("Home, New, Radio and Search show the default service. The demo catalog is invented music synthesized on this iPhone, for trying Fiber without an account. It is always labelled as a demo.")
                 }
 
                 Section {
@@ -67,20 +67,10 @@ struct SettingsScreen: View {
                     Button("Rescan Music Folder") {
                         Task { message = await app.local.rescan().summary }
                     }
-                    Button {
-                        Task { await app.saveLyricsForOffline() }
-                    } label: {
-                        if app.isSavingLyrics {
-                            HStack { Text("Saving Lyrics"); Spacer(); Text("\(app.lyricsSaveProgress)").monospacedDigit().foregroundStyle(Theme.linen) }
-                        } else {
-                            LabeledContent("Save Lyrics for Offline", value: "\(app.localTracksMissingLyrics) to go")
-                        }
-                    }
-                    .disabled(app.isSavingLyrics || app.localTracksMissingLyrics == 0 || !settings.usesOnlineLyrics)
                 } header: {
                     Text("Local Files")
                 } footer: {
-                    Text("MP3, AAC, ALAC, FLAC, WAV and AIFF. A .lrc file with the same name as a song gives it synced lyrics. Files live in Fiber's Music folder in the Files app. Lyrics are saved on this iPhone the first time they load, and Save Lyrics for Offline fetches them for every file at once, so synced lyrics and word effects work with no connection.")
+                    Text("MP3, AAC, ALAC, FLAC, WAV and AIFF. A .lrc file with the same name as a song gives it synced lyrics. Files live in Fiber's Music folder in the Files app.")
                 }
 
                 if let problem = app.library.storageProblem {
@@ -94,10 +84,6 @@ struct SettingsScreen: View {
                 }
             }
             .tint(Theme.accent)
-            .scrollContentBackground(.hidden)
-            .background(Theme.ink)
-            .listRowBackground(Theme.felt)
-            .listRowSeparatorTint(Theme.hairline)
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -105,11 +91,7 @@ struct SettingsScreen: View {
             }
             .fileImporter(isPresented: $isImporting, allowedContentTypes: LocalProvider.importTypes, allowsMultipleSelection: true) { result in
                 switch result {
-                case .success(let urls):
-                    Task {
-                        message = await app.local.importItems(at: urls).summary
-                        if app.settings.usesOnlineLyrics { await app.saveLyricsForOffline() }
-                    }
+                case .success(let urls): Task { message = await app.local.importItems(at: urls).summary }
                 case .failure(let error): message = "The files couldn't be opened (\(error.localizedDescription))."
                 }
             }

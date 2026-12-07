@@ -22,11 +22,7 @@ nonisolated enum MotionField {
 
     static func rgbs(for palette: ArtPalette) -> [ArtPalette.RGB] {
         let source = palette.accents.isEmpty ? ArtPalette.neutral.accents : palette.accents
-        // Keep the cover's character, woven through Fiber's signature blue.
-        let accents = source.map { color in
-            let c = color.capped(luminance: 0.3)
-            return ArtPalette.RGB(r: c.r * 0.48 + 0.005, g: c.g * 0.48 + 0.045, b: c.b * 0.48 + 0.27)
-        }
+        let accents = source.map { $0.capped(luminance: 0.3) }
         func pick(_ index: Int, _ scale: Double) -> ArtPalette.RGB {
             accents[index % accents.count].scaled(scale)
         }
